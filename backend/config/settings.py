@@ -85,19 +85,19 @@ MIDDLEWARE = [
 # CORS CONFIGURATION
 # ==================================================
 
+FRONTEND_ORIGINS = [
+    "https://client-server-project-223009022-ntezimana-venuste-7y-l12m724rp.vercel.app",
+    "https://client-server-project-223009022-nte-rho.vercel.app",
+]
+
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-]
+] + FRONTEND_ORIGINS
 
-VERCEL_FRONTEND_URL = os.getenv(
-    "VERCEL_FRONTEND_URL", ""
-).strip().rstrip("/")
-
-if VERCEL_FRONTEND_URL:
-    CORS_ALLOWED_ORIGINS.append(VERCEL_FRONTEND_URL)
+CSRF_TRUSTED_ORIGINS = FRONTEND_ORIGINS
 
 CORS_ALLOW_CREDENTIALS = False
 
