@@ -33,15 +33,25 @@ class CheckInListCreateView(generics.ListCreateAPIView):
                 serializer.save()
 
         except IntegrityError:
-            return Response(
-                {
-                    "detail": (
-                        "You have already checked in "
-                        "for this habit on this date."
-                    )
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            habit = serializer.validated_data["habit"]
+            check_date = serializer.validated_data["date"]
+            duplicate_exists = CheckIn.objects.filter(
+                habit=habit,
+                date=check_date,
+            ).exists()
+
+            if duplicate_exists:
+                return Response(
+                    {
+                        "detail": (
+                            "You have already checked in "
+                            "for this habit on this date."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            raise
 
         return Response(
             serializer.data,

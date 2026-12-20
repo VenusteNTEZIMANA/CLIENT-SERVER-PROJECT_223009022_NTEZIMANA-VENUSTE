@@ -522,7 +522,19 @@ class CheckInDuplicateRequestTests(APITestCase):
             duplicate_response.status_code,
             status.HTTP_400_BAD_REQUEST,
         )
-        self.assertIn(
-            "already checked in",
-            str(duplicate_response.data).lower(),
+        self.assertEqual(
+            duplicate_response.data,
+            {
+                "detail": (
+                    "You have already checked in "
+                    "for this habit on this date."
+                )
+            },
+        )
+        self.assertEqual(
+            CheckIn.objects.filter(
+                habit=self.habit,
+                date=self.checkin_date,
+            ).count(),
+            1,
         )

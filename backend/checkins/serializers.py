@@ -54,16 +54,15 @@ class CheckInSerializer(serializers.ModelSerializer):
             getattr(self.instance, "date", None)
         )
 
-        if habit and check_date:
+        if self.instance and habit and check_date:
             existing = CheckIn.objects.filter(
                 habit=habit,
                 date=check_date
             )
 
-            if self.instance:
-                existing = existing.exclude(
-                    pk=self.instance.pk
-                )
+            existing = existing.exclude(
+                pk=self.instance.pk
+            )
 
             if existing.exists():
                 raise serializers.ValidationError({
