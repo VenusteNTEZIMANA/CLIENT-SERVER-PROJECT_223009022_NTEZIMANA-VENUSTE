@@ -135,30 +135,47 @@ TEMPLATES = [
 # SUPABASE POSTGRESQL DATABASE
 # ==================================================
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.getenv("DB_NAME", "postgres"),
-        "USER": os.getenv("DB_USER"),
-        "PASSWORD": os.getenv("DB_PASSWORD"),
-        "HOST": os.getenv("DB_HOST"),
-        "PORT": os.getenv("DB_PORT", "6543"),
-        "CONN_MAX_AGE": 0,
-        "OPTIONS": {
-            "sslmode": "require",
+USE_LOCAL_SQLITE = os.getenv(
+    "USE_LOCAL_SQLITE", ""
+).strip().lower() in ("true", "1", "yes", "on")
+
+if USE_LOCAL_SQLITE:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            "USE_LOCAL_SQLITE is available only when DEBUG is enabled."
+        )
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "sample_data.sqlite3",
         },
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("DB_NAME", "postgres"),
+            "USER": os.getenv("DB_USER"),
+            "PASSWORD": os.getenv("DB_PASSWORD"),
+            "HOST": os.getenv("DB_HOST"),
+            "PORT": os.getenv("DB_PORT", "6543"),
+            "CONN_MAX_AGE": 0,
+            "OPTIONS": {
+                "sslmode": "require",
+            },
+        }
+    }
 
-if not all([
-    DATABASES["default"]["USER"],
-    DATABASES["default"]["PASSWORD"],
-    DATABASES["default"]["HOST"],
-]):
-    raise ImproperlyConfigured(
-        "Missing database configuration. "
-        "Check DB_NAME, DB_USER, DB_PASSWORD and DB_HOST."
-    )
+    if not all([
+        DATABASES["default"]["USER"],
+        DATABASES["default"]["PASSWORD"],
+        DATABASES["default"]["HOST"],
+    ]):
+        raise ImproperlyConfigured(
+            "Missing database configuration. "
+            "Check DB_NAME, DB_USER, DB_PASSWORD and DB_HOST."
+        )
 
 
 # ==================================================
@@ -189,6 +206,10 @@ REST_FRAMEWORK = {
         "rest_framework.parsers.FormParser",
         "rest_framework.parsers.MultiPartParser",
     ],
+
+    "DEFAULT_PAGINATION_CLASS":
+        "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 10,
 
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "config.authentication.SupabaseJWTAuthentication",

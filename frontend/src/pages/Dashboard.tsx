@@ -230,6 +230,7 @@ function Dashboard() {
   const [selectedHabitId, setSelectedHabitId] = useState<number | null>(null);
   const [habitStreak, setHabitStreak] = useState<StreakAnalytics | null>(null);
   const [streakLoading, setStreakLoading] = useState(false);
+  const [streakError, setStreakError] = useState("");
   const [checkInBusyId, setCheckInBusyId] = useState<number | null>(null);
   const [checkInMessage, setCheckInMessage] = useState("");
   const [activePage, setActivePage] = useState<Page>("Dashboard");
@@ -320,13 +321,18 @@ function Dashboard() {
     let cancelled = false;
     setStreakLoading(true);
     setHabitStreak(null);
+    setStreakError("");
     getStreakAnalytics(selectedHabitId)
       .then((result) => {
         if (!cancelled) setHabitStreak(result);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not load habit streak.");
+          setStreakError(
+            err instanceof Error
+              ? err.message
+              : "Could not load habit streak analytics.",
+          );
         }
       })
       .finally(() => {
@@ -898,6 +904,15 @@ function Dashboard() {
         const habitCheckIns = checkIns.filter(
           (item) => item.habit === selectedHabit.id && item.completed,
         );
+        const formatStreak = (value: number | undefined) => {
+          if (streakLoading || (!habitStreak && !streakError)) {
+            return "Loading...";
+          }
+          if (streakError || value === undefined) {
+            return "Unavailable";
+          }
+          return `${value} days`;
+        };
         return (
           <div className="dashboard-page-section">
             <button className="detail-back-button" onClick={() => changePage("My Habits")}>← Back to My Habits</button>
@@ -911,9 +926,14 @@ function Dashboard() {
                 {selectedHabit.completed ? "✓ Completed today" : checkInBusyId === selectedHabit.id ? "Saving..." : "＋ Check in today"}
               </button>
             </div>
+            {streakError && (
+              <p role="alert" style={{ color: "#dc2626", marginBottom: 15 }}>
+                Could not load streak analytics: {streakError}
+              </p>
+            )}
             <div className="detail-stats-grid">
-              <div className="stat-card"><span className="stat-label">Current Streak</span><strong className="stat-value">{streakLoading ? "..." : habitStreak?.current_streak ?? 0} days</strong></div>
-              <div className="stat-card"><span className="stat-label">Longest Streak</span><strong className="stat-value">{streakLoading ? "..." : habitStreak?.longest_streak ?? 0} days</strong></div>
+              <div className="stat-card"><span className="stat-label">Current Streak</span><strong className="stat-value">{formatStreak(habitStreak?.current_streak)}</strong></div>
+              <div className="stat-card"><span className="stat-label">Longest Streak</span><strong className="stat-value">{formatStreak(habitStreak?.longest_streak)}</strong></div>
               <div className="stat-card"><span className="stat-label">Total Check-ins</span><strong className="stat-value">{habitCheckIns.length}</strong></div>
             </div>
             <ActivityHeatmap checkIns={checkIns} habits={habits} habitId={selectedHabit.id} />

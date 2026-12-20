@@ -2,6 +2,7 @@
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
+from config.permissions import IsHabitTrackerRole
 from .models import Habit
 from .serializers import HabitSerializer
 
@@ -9,7 +10,7 @@ from .serializers import HabitSerializer
 class HabitListCreateView(generics.ListCreateAPIView):
 
     serializer_class = HabitSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsHabitTrackerRole]
 
     def get_queryset(self):
         return Habit.objects.filter(
@@ -25,7 +26,7 @@ class HabitListCreateView(generics.ListCreateAPIView):
 class HabitDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     serializer_class = HabitSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsHabitTrackerRole]
 
     def get_queryset(self):
         return Habit.objects.filter(

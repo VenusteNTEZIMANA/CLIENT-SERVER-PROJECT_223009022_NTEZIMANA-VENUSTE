@@ -1,5 +1,6 @@
 
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 
 from .models import CheckIn
 
@@ -23,12 +24,14 @@ class CheckInSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
+        validators = []
+
     def validate_habit(self, value):
         request = self.context.get("request")
 
         if request and request.user.is_authenticated:
             if str(value.user_id) != str(request.user.id):
-                raise serializers.ValidationError(
+                raise PermissionDenied(
                     "You cannot check in for another user's habit."
                 )
 
