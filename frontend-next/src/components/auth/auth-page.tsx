@@ -12,6 +12,7 @@ import {
   signUpWithEmail,
   updatePassword,
 } from "@/lib/auth/client";
+import { getSafeAuthErrorMessage } from "@/lib/auth/error-messages";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 import styles from "./auth-page.module.css";
@@ -77,14 +78,6 @@ const modalCopy: Record<AuthPageMode, { title: string; description: string }> = 
     description: "Create a new secure password for your account.",
   },
 };
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-
-  return "We couldn’t complete that request. Please try again.";
-}
 
 function getPostAuthPath(fallback = "/"): string {
   const requestedPath = new URLSearchParams(window.location.search).get("next");
@@ -208,7 +201,7 @@ export default function AuthPage({
             message:
               mode === "reset-password"
                 ? "We couldn’t verify your recovery session. Request a new reset link and try again."
-                : getErrorMessage(error),
+                : getSafeAuthErrorMessage(error),
           });
         }
       } finally {
@@ -355,7 +348,10 @@ export default function AuthPage({
         });
       }
     } catch (error) {
-      setFeedback({ kind: "error", message: getErrorMessage(error) });
+      setFeedback({
+        kind: "error",
+        message: getSafeAuthErrorMessage(error),
+      });
     } finally {
       setSubmitting(false);
     }

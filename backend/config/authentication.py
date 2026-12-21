@@ -126,6 +126,11 @@ class SupabaseJWTAuthentication(BaseAuthentication):
                 },
             )
 
+        except UnicodeDecodeError as exc:
+            raise AuthenticationFailed(
+                "Invalid Authorization header."
+            ) from exc
+
         except PyJWKClientConnectionError as exc:
             raise AuthenticationServiceUnavailable() from exc
 

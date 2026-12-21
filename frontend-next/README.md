@@ -1,58 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HabitTracker Next.js frontend
 
-## Getting Started
+The official HabitTracker web frontend is a responsive Next.js App Router
+application. It provides the public landing page, Supabase email
+authentication, password recovery, and a protected habit dashboard backed by
+the Django REST API.
 
-First, run the development server:
+## Technology
 
-```bash
+- Next.js 16 and React 19
+- TypeScript
+- Supabase Auth with `@supabase/ssr` and `@supabase/supabase-js`
+- Django REST Framework API using Supabase bearer-token verification
+- CSS Modules and global CSS
+
+## Prerequisites
+
+- Node.js 20.9 or later and npm
+- A configured Supabase project
+- The Django backend running and reachable from the frontend
+
+## Install and run locally
+
+From the repository root, in PowerShell:
+
+```powershell
+Set-Location frontend-next
+Copy-Item .env.example .env.local
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`. Keep `.env.local` local and untracked. Update the
+local environment values for your development setup.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL used by the browser and server clients. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public Supabase anon/publishable key for client authentication. |
+| `NEXT_PUBLIC_API_URL` | Django API origin, without an `/api` suffix. |
 
-## Supabase authentication configuration
+These are public frontend configuration values. Never use a Supabase
+`service_role` key or place a private key, database password, or other server
+secret in a `NEXT_PUBLIC_*` variable.
 
-Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` from the existing Supabase project's public
-configuration. Do not put a `service_role` key in frontend code or expose it
-through a `NEXT_PUBLIC_` variable. `.env.local` is ignored by Git.
+## Supabase authentication
 
-The Supabase browser and server clients use cookie-based sessions through
-`@supabase/ssr`. `src/proxy.ts` refreshes sessions, and
-`src/lib/api/authenticated-fetch.ts` provides a bearer-token fetch helper for
-the Django API. Django must verify the JWT and enforce roles and permissions;
-the frontend does not send or authorize roles.
+The browser and server clients use Supabase SSR cookie sessions. The Next.js
+proxy refreshes sessions; auth forms support email/password sign-up and
+sign-in, email confirmation, sign-out, and password recovery. The
+`/auth/callback` route exchanges PKCE codes or verifies supported token-hash
+links before directing the user to the next same-origin route.
 
-## Dashboard API configuration
+In the Supabase Dashboard, set the Site URL to the deployed frontend origin
+and allow the callback URL for each environment, for example:
 
-Set `NEXT_PUBLIC_API_URL` to the Django server base URL (the same base URL used
-by the Vite app's `VITE_API_URL`, without the trailing `/api`). The dashboard
-uses the authenticated fetch helper for Django habit, check-in, and streak
-requests. Profile details and avatar uploads use the existing Supabase
-`profiles` table and `avatars` storage bucket; this app does not create or alter
-Supabase schema or data automatically.
+- `https://<your-vercel-domain>/auth/callback`
+- `http://localhost:3000/auth/callback` for local development
 
-## Learn More
+The application expects the existing Supabase profile table and avatar
+storage bucket. It does not create or migrate Supabase schema.
 
-To learn more about Next.js, take a look at the following resources:
+## Django API integration
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+Set `NEXT_PUBLIC_API_URL` to the backend origin, such as
+`http://127.0.0.1:8000` locally or the configured Render service in
+production. Do not append `/api`; the frontend adds API paths itself.
+
+Authenticated API calls send the current Supabase access token as
+`Authorization: Bearer <token>`. Django verifies the JWT and enforces
+permissions; frontend role values are not trusted. The dashboard uses the
+API for habits, check-ins, pagination, and streak analytics. Configure the
+backend's allowed frontend origins to include the active Next.js origin.
+
+## Validation commands
+
+Run these from `frontend-next/`:
+
+```powershell
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+## Production deployment
+
+The frontend is hosted on Vercel. Set the Vercel Root Directory to
+`frontend-next`, use the Next.js framework defaults, and configure the three
+environment variables above for the appropriate deployment environments.
+For Production, `NEXT_PUBLIC_API_URL` must point to the deployed Django API.
+The backend is hosted separately on Render; coordinate its CORS/allowed-origin
+settings with the frontend domain.
+
+Before enabling production authentication, verify the Supabase Site URL,
+callback redirect allowlist, and email templates. A successful local build
+does not verify a live Supabase sign-in or recovery flow.
+
+## Further reading
+
+Official framework resources:
+
+- [Next.js documentation](https://nextjs.org/docs)
 - [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Additional deployment reference
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+See the [Vercel deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Follow the project-specific Vercel settings described in the Production deployment section above.
