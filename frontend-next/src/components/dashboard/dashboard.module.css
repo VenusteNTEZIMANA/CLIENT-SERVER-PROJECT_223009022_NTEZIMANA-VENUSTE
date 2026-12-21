@@ -898,27 +898,32 @@
 .heatmapPanel {
   margin-top: 20px;
   padding: 22px;
+  overflow: hidden;
 }
 
-.heatmapHeading {
+.activityMatrixPanel {
+  overflow: hidden;
+}
+
+.activityMatrixHeading {
   align-items: center;
-  flex-wrap: wrap;
 }
 
-.heatmapHeading h2 {
+.activityMatrixHeading h2 {
   margin: 7px 0 4px;
   font-size: 18px;
 }
 
-.heatmapHeading p {
+.activityMatrixHeading p {
+  margin: 0;
   color: #89958f;
   font-size: 11px;
 }
 
-.yearPicker select {
+.activityYearPicker select {
   min-width: 94px;
   padding: 9px 12px;
-  border: 1px solid #dce5e1;
+  border: 1px solid #dce3ec;
   border-radius: 9px;
   background: #fff;
   color: #465a52;
@@ -927,139 +932,207 @@
   font-weight: 700;
 }
 
-.monthTabs {
+.activityMonthTabs {
   display: grid;
   grid-template-columns: repeat(12, minmax(42px, 1fr));
   gap: 5px;
   margin: 18px 0 0;
   padding: 5px;
-  border: 1px solid #e4eee8;
+  border: 1px solid #e4e9f4;
   border-radius: 10px;
-  background: #f3f8f5;
+  background: #f3f5ff;
 }
 
-.monthTabs button {
+.activityMonthTabs button {
   min-height: 34px;
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #596c62;
-  cursor: pointer;
-  font: inherit;
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.monthTabs button:hover:not(:disabled),
-.monthTabs .monthActive {
-  background: var(--primary);
-  color: #fff;
-}
-
-.monthTabs button:disabled {
-  cursor: not-allowed;
-  opacity: 0.35;
-}
-
-.heatmapGrid {
-  display: grid;
-  max-width: 560px;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  margin: 24px auto 0;
-}
-
-.heatmapWeekday {
-  padding-bottom: 3px;
-  color: #8a9890;
-  font-size: 10px;
-  text-align: center;
-}
-
-.heatmapEmpty {
-  aspect-ratio: 1;
-}
-
-.heatmapDay {
-  min-width: 0;
-  aspect-ratio: 1;
-  border: 1px solid #e9efeb;
-  border-radius: 8px;
-  color: #607168;
+  color: #596274;
   cursor: pointer;
   font: inherit;
   font-size: 11px;
-  transition: transform 0.15s ease, outline 0.15s ease;
+  font-weight: 800;
 }
 
-.heatmapDay:hover:not(:disabled) {
-  transform: translateY(-2px);
+.activityMonthTabs button:hover,
+.activityMonthActive {
+  background: #4b43c7;
+  color: #fff;
+  box-shadow: 0 2px 5px #3332;
 }
 
-.heatmapComplete {
-  border-color: #21875f;
-  background: #21875f;
+.activityMatrixScroll {
+  overflow-x: auto;
+  margin-top: 10px;
+  border: 1px solid #dce3ec;
+  border-radius: 9px;
+}
+
+.activityMatrix {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.activityMatrix th,
+.activityMatrix td {
+  padding: 0;
+  border-right: 1px solid #e3e8ef;
+  border-bottom: 1px solid #e3e8ef;
+  text-align: center;
+}
+
+.activityMatrix thead th {
+  height: 36px;
+  background: #f3f5ff;
+  color: #596274;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.activityHabitColumn,
+.activityHabitName {
+  width: 205px;
+  min-width: 205px;
+  text-align: left !important;
+}
+
+.activityHabitColumn {
+  padding: 0 12px !important;
+}
+
+.activityDayHeading {
+  min-width: 24px;
+}
+
+.activityTotalColumn {
+  width: 58px;
+  min-width: 58px;
+}
+
+.activityHabitName {
+  padding: 7px 12px !important;
+  background: #fff;
+  color: #4946a8;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.activityHabitName span,
+.activityHabitName small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activityHabitName small {
+  margin-top: 2px;
+  color: #89929f;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.activityMatrix td {
+  height: 41px;
+}
+
+.activityDayCell {
+  display: grid;
+  width: 100%;
+  height: 41px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  transition: filter 0.12s ease;
+}
+
+.activityDayCell:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.activityDayCompleted {
+  background: #78d68c;
   color: #fff;
 }
 
-.heatmapMissed {
-  border-color: #c4e7d1;
-  background: #d8f0e1;
-  color: #185b3d;
+.activityDayMissed {
+  background: #f4d568;
+  color: #fff;
 }
 
-.heatmapFuture {
+.activityDayFuture {
   background: #fff;
   color: #aab2ba;
   cursor: default;
 }
 
-.heatmapExcluded {
+.activityDayExcluded {
   background: #d8dce0;
   color: #fff;
   cursor: default;
 }
 
-.heatmapSelected {
-  outline: 2px solid #12664f;
-  outline-offset: 2px;
+.activityDaySelected {
+  outline: 2px solid #4b43c7;
+  outline-offset: -3px;
+}
+
+.activityTotalCell {
+  background: #fff;
+  color: #4b43c7;
+  font-size: 12px;
   font-weight: 800;
 }
 
-.heatmapLegend {
+.activityEmptyRow {
+  padding: 22px !important;
+  color: #89929f;
+  font-size: 13px;
+}
+
+.activityMatrixLegend {
   display: flex;
-  align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 15px 0 18px;
-  color: #8b9891;
-  font-size: 10px;
+  gap: 14px;
+  margin: 12px 0 16px;
+  color: #6f7a75;
+  font-size: 11px;
 }
 
-.heatmapLegend span {
+.activityMatrixLegend span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
-.heatmapLegend i {
+.activityMatrixLegend i {
+  display: inline-block;
   width: 13px;
   height: 13px;
-  border: 1px solid #e5ece7;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
-.legendComplete {
-  background: #21875f;
+.legendCompleted {
+  background: #78d68c;
 }
 
 .legendMissed {
-  background: #d8f0e1;
+  background: #f4d568;
 }
 
 .legendFuture {
   background: #fff;
+  border: 1px solid #d9dee4;
 }
 
 .legendExcluded {
@@ -1069,7 +1142,7 @@
 .heatmapDetail {
   max-width: 560px;
   margin: 0 auto;
-  padding-top: 14px;
+  padding: 14px 0 0;
   border-top: 1px solid #edf1ee;
   color: #52645a;
   font-size: 12px;
@@ -1084,6 +1157,12 @@
 .heatmapDetail p {
   margin: 8px 0 0;
   color: #8b9891;
+}
+
+.activityMatrixCaption {
+  margin: 8px 0 0;
+  color: #89929f;
+  font-size: 10px;
 }
 
 .profileUpload {
@@ -1437,6 +1516,18 @@
   }
 }
 
+@media (max-width: 760px) {
+  .activityMatrixHeading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .activityMonthTabs {
+    overflow-x: auto;
+    grid-template-columns: repeat(12, 48px);
+  }
+}
+
 @media (max-width: 650px) {
   .detailStats {
     grid-template-columns: 1fr;
@@ -1444,20 +1535,6 @@
 
   .heatmapPanel {
     padding: 15px;
-  }
-
-  .heatmapGrid {
-    gap: 5px;
-  }
-
-  .heatmapDay {
-    border-radius: 5px;
-    font-size: 10px;
-  }
-
-  .monthTabs {
-    overflow-x: auto;
-    grid-template-columns: repeat(12, 48px);
   }
 }
 
@@ -1550,7 +1627,7 @@
     flex-wrap: wrap;
   }
 
-  .heatmapLegend {
+  .activityMatrixLegend {
     justify-content: flex-start;
   }
 }

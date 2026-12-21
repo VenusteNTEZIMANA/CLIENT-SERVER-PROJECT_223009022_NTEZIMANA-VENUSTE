@@ -320,15 +320,37 @@ export function DashboardShell({
         message: `${habit.name} checked in successfully for today.`,
       });
 
-      try {
-        setOverallStreak(await getStreakAnalytics());
-        if (selectedHabitId === habit.id) {
-          setHabitStreak(await getStreakAnalytics(habit.id));
+      const refreshHabitStreak = selectedHabitId === habit.id;
+      const streakRequests = [getStreakAnalytics()];
+      if (refreshHabitStreak) {
+        streakRequests.push(getStreakAnalytics(habit.id));
+      }
+      const streakResults = await Promise.allSettled(streakRequests);
+      const refreshErrors: string[] = [];
+      const overallStreakResult = streakResults[0];
+
+      if (overallStreakResult.status === "fulfilled") {
+        setOverallStreak(overallStreakResult.value);
+      } else {
+        refreshErrors.push(displayError(overallStreakResult.reason));
+      }
+
+      if (refreshHabitStreak) {
+        const habitStreakResult = streakResults[1];
+        if (habitStreakResult.status === "fulfilled") {
+          setHabitStreak(habitStreakResult.value);
+          setHabitStreakError("");
+        } else {
+          const errorMessage = displayError(habitStreakResult.reason);
+          setHabitStreakError(errorMessage);
+          refreshErrors.push(errorMessage);
         }
-      } catch {
+      }
+
+      if (refreshErrors.length > 0) {
         setFeedback({
           kind: "success",
-          message: "Check-in saved. Streak data will refresh on reload.",
+          message: `Check-in saved, but streak data could not be refreshed: ${refreshErrors.join(" ")}`,
         });
       }
     } catch (error) {
@@ -719,6 +741,8 @@ export function DashboardShell({
     const habitCheckIns = checkIns.filter(
       (checkIn) => checkIn.habit === selectedHabit.id && checkIn.completed,
     );
+    const checkedInToday = todayCheckIns.has(selectedHabit.id);
+    const checkingIn = busyCheckInId === selectedHabit.id;
     return (
       <>
         <button
@@ -739,6 +763,18 @@ export function DashboardShell({
               </p>
             </div>
             <div className={styles.detailActions}>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={() => void checkIn(selectedHabit)}
+                disabled={checkedInToday || busyCheckInId !== null}
+              >
+                {checkedInToday
+                  ? "✓ Completed today"
+                  : checkingIn
+                    ? "Saving..."
+                    : "＋ Check in today"}
+              </button>
               <button
                 type="button"
                 className={styles.secondaryButton}
