@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import AuthPage, { type ModalAuthMode } from "@/components/auth/auth-page";
@@ -80,6 +80,17 @@ function SocialIcon({ name }: { name: SocialPlatform }) {
 
 export default function HomePage() {
   const [authMode, setAuthMode] = useState<ModalAuthMode | null>(null);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.get("auth") !== "login") return;
+
+    const frameId = window.requestAnimationFrame(() => {
+      setAuthMode("login");
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
 
   return (
     <main className={styles.homePage}>

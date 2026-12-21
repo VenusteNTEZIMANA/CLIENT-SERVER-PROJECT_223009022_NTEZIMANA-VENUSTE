@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
@@ -27,7 +28,7 @@ export default async function DashboardPage() {
               NEXT_PUBLIC_SUPABASE_ANON_KEY in your local environment before
               signing in.
             </p>
-            <a href="/login">Go to sign in</a>
+            <Link href="/?auth=login">Go to sign in</Link>
           </section>
         </main>
       );
@@ -36,7 +37,7 @@ export default async function DashboardPage() {
   }
 
   if (!user) {
-    redirect("/login?next=%2Fdashboard");
+    redirect("/?auth=login&next=%2Fdashboard");
   }
 
   const fullName = user.user_metadata.full_name;

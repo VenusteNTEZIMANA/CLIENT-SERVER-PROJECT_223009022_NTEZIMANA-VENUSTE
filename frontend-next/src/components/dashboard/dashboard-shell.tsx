@@ -31,6 +31,7 @@ import {
   uploadProfileAvatar,
   type UserProfile,
 } from "@/lib/dashboard/profile";
+import { signOut as signOutUser } from "@/lib/auth/client";
 
 import { ActivityHeatmap } from "./activity-heatmap";
 import styles from "./dashboard.module.css";
@@ -432,12 +433,8 @@ export function DashboardShell({
 
   async function signOut() {
     try {
-      const { createSupabaseBrowserClient } = await import(
-        "@/lib/supabase/client"
-      );
-      const { error } = await createSupabaseBrowserClient().auth.signOut();
-      if (error) throw error;
-      router.replace("/login");
+      await signOutUser();
+      router.replace("/");
       router.refresh();
     } catch (error) {
       setFeedback({ kind: "error", message: displayError(error) });
