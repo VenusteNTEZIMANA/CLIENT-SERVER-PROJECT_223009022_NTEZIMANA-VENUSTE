@@ -40,6 +40,17 @@ function getFailurePath(nextPath: string): string {
   return "/?auth=login&callback_error=confirmation";
 }
 
+function getSuccessPath(nextPath: string): string {
+  const target = new URL(nextPath, "http://localhost");
+  if (target.pathname === "/auth/reset-password") {
+    target.searchParams.delete("recovery_error");
+    target.searchParams.set("recovery", "1");
+    return `${target.pathname}${target.search}${target.hash}`;
+  }
+
+  return nextPath;
+}
+
 export async function GET(request: NextRequest) {
   const nextPath = getSafeNextPath(request);
   const searchParams = request.nextUrl.searchParams;
@@ -58,6 +69,13 @@ export async function GET(request: NextRequest) {
       ? (requestedType as EmailOtpType)
       : null;
   if (!code && !(tokenHash && otpType)) {
+    redirect(getFailurePath(nextPath));
+  }
+
+  const isResetCallback =
+    new URL(nextPath, request.nextUrl.origin).pathname ===
+    "/auth/reset-password";
+  if (isResetCallback && otpType && otpType !== "recovery") {
     redirect(getFailurePath(nextPath));
   }
 
@@ -103,5 +121,5 @@ export async function GET(request: NextRequest) {
     redirect(getFailurePath(nextPath));
   }
 
-  redirect(nextPath);
+  redirect(getSuccessPath(nextPath));
 }

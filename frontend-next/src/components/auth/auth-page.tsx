@@ -142,7 +142,11 @@ export default function AuthPage({
     const checkAuthentication = async () => {
       try {
         const searchParams = new URLSearchParams(window.location.search);
-        if (mode === "reset-password" && searchParams.has("recovery_error")) {
+        if (
+          mode === "reset-password" &&
+          (searchParams.has("recovery_error") ||
+            searchParams.get("recovery") !== "1")
+        ) {
           setResetSessionValid(false);
           setFeedback({
             kind: "error",
@@ -159,6 +163,17 @@ export default function AuthPage({
             kind: "error",
             message:
               "We couldn’t verify that email link. Request a new link or sign in again.",
+          });
+          return;
+        }
+        if (
+          mode === "login" &&
+          searchParams.get("password_reset") === "success"
+        ) {
+          setFeedback({
+            kind: "success",
+            message:
+              "Password changed successfully! Please login with your new password.",
           });
           return;
         }
@@ -188,7 +203,13 @@ export default function AuthPage({
         }
       } catch (error) {
         if (active) {
-          setFeedback({ kind: "error", message: getErrorMessage(error) });
+          setFeedback({
+            kind: "error",
+            message:
+              mode === "reset-password"
+                ? "We couldn’t verify your recovery session. Request a new reset link and try again."
+                : getErrorMessage(error),
+          });
         }
       } finally {
         if (active) setCheckingAuth(false);
@@ -324,10 +345,13 @@ export default function AuthPage({
       setCompleted(true);
       try {
         await signOut();
-      } catch (error) {
+        router.replace("/?auth=login&password_reset=success");
+        router.refresh();
+      } catch {
         setFeedback({
           kind: "error",
-          message: `Your password was updated, but the recovery session could not be cleared. ${getErrorMessage(error)}`,
+          message:
+            "Your password was updated, but we couldn’t end the recovery session. Please close this page and sign in again.",
         });
       }
     } catch (error) {
@@ -430,7 +454,7 @@ export default function AuthPage({
         <div className={styles.field}>
           <label className={styles.label} htmlFor="auth-password">
             {mode === "reset-password"
-              ? "New password"
+              ? "New Password"
               : "Password"}
           </label>
           <input
@@ -460,7 +484,9 @@ export default function AuthPage({
       {isNewPassword && (
         <div className={styles.field}>
           <label className={styles.label} htmlFor="auth-confirm-password">
-            Confirm password
+            {mode === "reset-password"
+              ? "Confirm New Password"
+              : "Confirm password"}
           </label>
           <input
             autoComplete="new-password"
@@ -469,7 +495,11 @@ export default function AuthPage({
             minLength={8}
             name="confirm-password"
             onChange={(event) => setConfirmPassword(event.target.value)}
-            placeholder="Enter your password again"
+            placeholder={
+              mode === "reset-password"
+                ? "Confirm new password"
+                : "Enter your password again"
+            }
             required
             type="password"
             value={confirmPassword}

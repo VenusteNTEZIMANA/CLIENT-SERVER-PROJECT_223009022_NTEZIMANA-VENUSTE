@@ -100,19 +100,31 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const redirectTo = new URL("/auth/callback", window.location.origin);
   redirectTo.searchParams.set("next", "/auth/reset-password");
 
-  const { error } =
-    await createSupabaseBrowserClient().auth.resetPasswordForEmail(
-      email.trim(),
-      { redirectTo: redirectTo.toString() },
-    );
+  try {
+    const { error } =
+      await createSupabaseBrowserClient().auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo: redirectTo.toString() },
+      );
 
-  if (error) throw error;
+    if (error) throw error;
+  } catch {
+    throw new Error(
+      "We couldn’t send a password reset email. Please try again.",
+    );
+  }
 }
 
 export async function updatePassword(password: string): Promise<User> {
-  const { data, error } =
-    await createSupabaseBrowserClient().auth.updateUser({ password });
+  try {
+    const { data, error } =
+      await createSupabaseBrowserClient().auth.updateUser({ password });
 
-  if (error) throw error;
-  return data.user;
+    if (error) throw error;
+    return data.user;
+  } catch {
+    throw new Error(
+      "We couldn’t update your password. Your recovery link may have expired; request a new one and try again.",
+    );
+  }
 }
