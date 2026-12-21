@@ -8,6 +8,7 @@ import {
   getCurrentUser,
   requestPasswordReset,
   signInWithEmail,
+  signOut,
   signUpWithEmail,
   updatePassword,
 } from "@/lib/auth/client";
@@ -140,11 +141,38 @@ export default function AuthPage({
 
     const checkAuthentication = async () => {
       try {
+        const searchParams = new URLSearchParams(window.location.search);
+        if (mode === "reset-password" && searchParams.has("recovery_error")) {
+          setResetSessionValid(false);
+          setFeedback({
+            kind: "error",
+            message:
+              "This password reset link is invalid or expired. Request a new reset link to continue.",
+          });
+          return;
+        }
+        if (
+          mode === "login" &&
+          searchParams.get("callback_error") === "confirmation"
+        ) {
+          setFeedback({
+            kind: "error",
+            message:
+              "We couldn’t verify that email link. Request a new link or sign in again.",
+          });
+          return;
+        }
+
         const supabase = createSupabaseBrowserClient();
         const {
           data: { subscription },
         } = supabase.auth.onAuthStateChange((_event, session) => {
-          if (active && session?.user && mode !== "reset-password") {
+          if (
+            active &&
+            session?.user &&
+            mode !== "reset-password" &&
+            !submittingRef.current
+          ) {
             router.replace(getPostAuthPath(isModal ? "/dashboard" : "/"));
           }
         });
@@ -294,6 +322,14 @@ export default function AuthPage({
       setPassword("");
       setConfirmPassword("");
       setCompleted(true);
+      try {
+        await signOut();
+      } catch (error) {
+        setFeedback({
+          kind: "error",
+          message: `Your password was updated, but the recovery session could not be cleared. ${getErrorMessage(error)}`,
+        });
+      }
     } catch (error) {
       setFeedback({ kind: "error", message: getErrorMessage(error) });
     } finally {
@@ -328,10 +364,9 @@ export default function AuthPage({
             }
           : {
               title: "Password updated",
-              message:
-                "Your new password has been saved. You can continue to HabitFlow.",
-              link: "/",
-              linkText: "Continue to HabitFlow",
+              message: "Your password was changed. Sign in with your new password.",
+              link: "/?auth=login",
+              linkText: "Return to sign in",
             };
 
     return (
@@ -341,6 +376,11 @@ export default function AuthPage({
         </span>
         <h2>{completion.title}</h2>
         <p>{completion.message}</p>
+        {feedback?.kind === "error" && (
+          <p className={styles.error} role="alert">
+            {feedback.message}
+          </p>
+        )}
         {isModal && mode !== "reset-password" ? (
           <button
             type="button"

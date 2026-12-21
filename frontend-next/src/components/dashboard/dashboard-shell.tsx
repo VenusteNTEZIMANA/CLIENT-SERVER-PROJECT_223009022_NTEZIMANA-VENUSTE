@@ -406,14 +406,17 @@ export function DashboardShell({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setFeedback({ kind: "error", message: "Choose an image file." });
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setFeedback({
+        kind: "error",
+        message: "Please select a JPG, PNG, or WEBP image.",
+      });
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       setFeedback({
         kind: "error",
-        message: "The image must be smaller than 5 MB.",
+        message: "The profile picture must be smaller than 5MB.",
       });
       return;
     }
@@ -864,11 +867,11 @@ export function DashboardShell({
           </div>
           <div>
             <strong>{profile.full_name || userEmail}</strong>
-            <p>JPG, PNG, GIF or WebP. Maximum file size 5 MB.</p>
+            <p>Upload a JPG, PNG, or WEBP image. Maximum size: 5MB.</p>
             <input
               ref={profileFileInput}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               className={styles.srOnly}
               onChange={(event) => void selectAvatar(event)}
               aria-label="Upload profile image"

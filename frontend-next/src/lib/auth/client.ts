@@ -3,10 +3,28 @@
 import type { User } from "@supabase/supabase-js";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { verifyDjangoAccessToken } from "@/lib/auth/django";
 
 export interface EmailPasswordCredentials {
   email: string;
   password: string;
+}
+
+async function verifyAndClearOnFailure(
+  supabase: ReturnType<typeof createSupabaseBrowserClient>,
+  accessToken: string,
+): Promise<void> {
+  try {
+    await verifyDjangoAccessToken(accessToken);
+  } catch (error) {
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) {
+      const message =
+        error instanceof Error ? error.message : "Backend authentication failed.";
+      throw new Error(`${message} The unverified session could not be cleared.`);
+    }
+    throw error;
+  }
 }
 
 export async function signUpWithEmail({
@@ -17,14 +35,18 @@ export async function signUpWithEmail({
   const emailRedirectTo = new URL(
     "/auth/callback",
     window.location.origin,
-  ).toString();
+  );
+  emailRedirectTo.searchParams.set("next", "/dashboard");
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
-    options: { emailRedirectTo },
+    options: { emailRedirectTo: emailRedirectTo.toString() },
   });
 
   if (error) throw error;
+  if (data.session) {
+    await verifyAndClearOnFailure(supabase, data.session.access_token);
+  }
   return data;
 }
 
@@ -39,6 +61,10 @@ export async function signInWithEmail({
   });
 
   if (error) throw error;
+  if (!data.session) {
+    throw new Error("Login session was not created.");
+  }
+  await verifyAndClearOnFailure(supabase, data.session.access_token);
   return data;
 }
 
