@@ -528,3 +528,250 @@
     transition: none;
   }
 }
+
+.modalOverlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 43, 33, 0.55);
+  backdrop-filter: blur(5px);
+}
+
+.authModal {
+  box-sizing: border-box;
+  position: relative;
+  width: min(100%, 420px);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100svh - 40px);
+  overflow-y: auto;
+  padding: 38px;
+  border-radius: 17px;
+  background: #fff;
+  color: #263b32;
+  font-family: Arial, sans-serif;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.18);
+}
+
+.modalClose {
+  position: absolute;
+  top: 15px;
+  right: 17px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #f2f6f3;
+  color: #718078;
+  cursor: pointer;
+  font-size: 22px;
+}
+
+.modalClose:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.modalBrand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.modalIcon {
+  display: grid;
+  width: 45px;
+  height: 45px;
+  place-items: center;
+  margin-bottom: 22px;
+  border-radius: 12px;
+  background: #e8f5ed;
+  color: #17866a;
+  font-size: 23px;
+}
+
+.modalEyebrow {
+  color: #17866a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.modalTitle {
+  margin: 12px 0 8px;
+  color: #263b32;
+  font-size: 25px;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+}
+
+.modalDescription {
+  margin: 0 0 25px;
+  color: #89968e;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.modalForm {
+  display: block;
+  margin-top: 0;
+}
+
+.modalForm .field {
+  gap: 0;
+  margin-top: 17px;
+}
+
+.modalForm .label {
+  display: block;
+  margin: 0 0 8px;
+  color: #263b32;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.modalForm .input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid #e1e9e4;
+  border-radius: 8px;
+  color: #263b32;
+  font-size: 12px;
+  outline: none;
+}
+
+.modalForm .input:focus {
+  border-color: #17866a;
+  box-shadow: 0 0 0 3px rgba(23, 134, 106, 0.08);
+}
+
+.modalForm .input::placeholder {
+  color: #89968e;
+}
+
+.modalForm .fieldHint {
+  display: block;
+  margin-top: 6px;
+  color: #89968e;
+}
+
+.modalForgotLink {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.modalForgotLink button,
+.modalBackButton,
+.modalSwitchButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #17866a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.modalForm .feedback {
+  margin-top: 14px;
+  padding: 11px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.modalForm .error {
+  background: #fff0ef;
+  color: #bb4545;
+}
+
+.modalForm .success {
+  background: #eaf7ef;
+  color: #18764f;
+}
+
+.modalForm .primaryButton,
+.authModal .primaryButton {
+  min-height: 42px;
+  padding: 12px 17px;
+  border-radius: 9px;
+  background: #17866a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.modalForm .primaryButton {
+  margin-top: 22px;
+}
+
+.modalForm .primaryButton:hover:not(:disabled),
+.authModal .primaryButton:hover:not(:disabled) {
+  background: #106b54;
+}
+
+.modalBackButton {
+  display: block;
+  margin: 16px auto 0;
+  font-size: 12px;
+}
+
+.modalBackButton:disabled,
+.modalSwitchButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 23px;
+  color: #89968e;
+  font-size: 11px;
+  text-align: center;
+}
+
+.modalFooter p {
+  margin: 0;
+}
+
+.modalSwitchButton {
+  font-size: 11px;
+}
+
+.authModal .loadingState {
+  min-height: 110px;
+  color: #89968e;
+}
+
+.authModal .loadingState .spinner {
+  border-color: #d7e9e1;
+  border-top-color: #17866a;
+}
+
+.authModal button:focus-visible,
+.authModal input:focus-visible {
+  outline: 2px solid #17866a;
+  outline-offset: 3px;
+}
+
+@media (max-width: 500px) {
+  .authModal {
+    padding: 28px 22px;
+  }
+}

@@ -462,7 +462,8 @@
     flex-direction: column;
   }
 
-  .homeActions a {
+  .homeActions a,
+  .homeActions button {
     width: 100%;
   }
 

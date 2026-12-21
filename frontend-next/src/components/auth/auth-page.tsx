@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
   getCurrentUser,
@@ -15,11 +15,20 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 import styles from "./auth-page.module.css";
 
-type AuthPageMode = "login" | "signup" | "forgot-password" | "reset-password";
+export type AuthPageMode =
+  | "login"
+  | "signup"
+  | "forgot-password"
+  | "reset-password";
+export type ModalAuthMode = Exclude<AuthPageMode, "reset-password">;
+type AuthPagePresentation = "page" | "modal";
 type Feedback = { kind: "error" | "success"; message: string } | null;
 
 interface AuthPageProps {
   mode: AuthPageMode;
+  presentation?: AuthPagePresentation;
+  onClose?: () => void;
+  onModeChange?: (mode: ModalAuthMode) => void;
 }
 
 const pageCopy: Record<
@@ -48,6 +57,26 @@ const pageCopy: Record<
   },
 };
 
+const modalCopy: Record<AuthPageMode, { title: string; description: string }> = {
+  login: {
+    title: "Welcome Back",
+    description: "Sign in and continue building better habits.",
+  },
+  signup: {
+    title: "Create Account",
+    description: "Start your journey towards a better you.",
+  },
+  "forgot-password": {
+    title: "Forgot Password?",
+    description:
+      "Enter your registered email address. We will send you a password reset link.",
+  },
+  "reset-password": {
+    title: "Create New Password",
+    description: "Create a new secure password for your account.",
+  },
+};
+
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message) {
     return error.message;
@@ -56,28 +85,38 @@ function getErrorMessage(error: unknown): string {
   return "We couldn’t complete that request. Please try again.";
 }
 
-function getPostAuthPath(): string {
+function getPostAuthPath(fallback = "/"): string {
   const requestedPath = new URLSearchParams(window.location.search).get("next");
   if (
     !requestedPath ||
     !requestedPath.startsWith("/") ||
     requestedPath.startsWith("//")
   ) {
-    return "/";
+    return fallback;
   }
 
   const destination = new URL(requestedPath, window.location.origin);
-  if (destination.origin !== window.location.origin) return "/";
+  if (destination.origin !== window.location.origin) return fallback;
 
   return `${destination.pathname}${destination.search}${destination.hash}`;
 }
 
-export default function AuthPage({ mode }: AuthPageProps) {
+export default function AuthPage({
+  mode,
+  presentation = "page",
+  onClose,
+  onModeChange,
+}: AuthPageProps) {
   const router = useRouter();
-  const copy = pageCopy[mode];
+  const isModal = presentation === "modal";
+  const copy = isModal ? modalCopy[mode] : pageCopy[mode];
   const usesPassword = mode !== "forgot-password";
   const isNewPassword = mode === "signup" || mode === "reset-password";
 
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const submittingRef = useRef(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -86,6 +125,14 @@ export default function AuthPage({ mode }: AuthPageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    submittingRef.current = submitting;
+  }, [submitting]);
 
   useEffect(() => {
     let active = true;
@@ -98,7 +145,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
           data: { subscription },
         } = supabase.auth.onAuthStateChange((_event, session) => {
           if (active && session?.user && mode !== "reset-password") {
-            router.replace(getPostAuthPath());
+            router.replace(getPostAuthPath(isModal ? "/dashboard" : "/"));
           }
         });
         unsubscribe = () => subscription.unsubscribe();
@@ -109,7 +156,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
         if (mode === "reset-password") {
           setResetSessionValid(Boolean(user));
         } else if (user) {
-          router.replace(getPostAuthPath());
+          router.replace(getPostAuthPath(isModal ? "/dashboard" : "/"));
         }
       } catch (error) {
         if (active) {
@@ -126,7 +173,74 @@ export default function AuthPage({ mode }: AuthPageProps) {
       active = false;
       unsubscribe();
     };
-  }, [mode, router]);
+  }, [isModal, mode, router]);
+
+  function changeModalMode(nextMode: ModalAuthMode) {
+    setPassword("");
+    setConfirmPassword("");
+    setCompleted(false);
+    setFeedback(null);
+    setResetSessionValid(false);
+    onModeChange?.(nextMode);
+    window.requestAnimationFrame(() => {
+      dialogRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+    });
+  }
+
+  useEffect(() => {
+    if (!isModal) return;
+
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    function handleDialogKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!submittingRef.current) onCloseRef.current?.();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusableElements = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((element) => element.getAttribute("aria-hidden") !== "true");
+
+      if (focusableElements.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+      const activeElement = document.activeElement;
+
+      if (!dialogRef.current?.contains(activeElement)) {
+        event.preventDefault();
+        firstElement.focus();
+      } else if (event.shiftKey && activeElement === firstElement) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (!event.shiftKey && activeElement === lastElement) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleDialogKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [isModal]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -151,7 +265,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
     try {
       if (mode === "login") {
         await signInWithEmail({ email, password });
-        router.replace(getPostAuthPath());
+        router.replace(getPostAuthPath(isModal ? "/dashboard" : "/"));
         router.refresh();
         return;
       }
@@ -159,7 +273,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
       if (mode === "signup") {
         const { session } = await signUpWithEmail({ email, password });
         if (session) {
-          router.replace(getPostAuthPath());
+          router.replace(getPostAuthPath(isModal ? "/dashboard" : "/"));
           router.refresh();
           return;
         }
@@ -227,19 +341,32 @@ export default function AuthPage({ mode }: AuthPageProps) {
         </span>
         <h2>{completion.title}</h2>
         <p>{completion.message}</p>
-        <Link className={styles.primaryButton} href={completion.link}>
-          {completion.linkText}
-        </Link>
+        {isModal && mode !== "reset-password" ? (
+          <button
+            type="button"
+            className={styles.primaryButton}
+            onClick={() => changeModalMode("login")}
+          >
+            {completion.linkText}
+          </button>
+        ) : (
+          <Link className={styles.primaryButton} href={completion.link}>
+            {completion.linkText}
+          </Link>
+        )}
       </div>
     );
   };
 
   const renderForm = () => (
-    <form className={styles.form} onSubmit={handleSubmit}>
+    <form
+      className={`${styles.form} ${isModal ? styles.modalForm : ""}`}
+      onSubmit={handleSubmit}
+    >
       {mode !== "reset-password" && (
         <div className={styles.field}>
           <label className={styles.label} htmlFor="auth-email">
-            Email address
+            {isModal ? "Email Address" : "Email address"}
           </label>
           <input
             autoComplete="email"
@@ -247,7 +374,11 @@ export default function AuthPage({ mode }: AuthPageProps) {
             id="auth-email"
             name="email"
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
+            placeholder={
+              isModal && mode === "forgot-password"
+                ? "Enter your registered email"
+                : "you@example.com"
+            }
             required
             type="email"
             value={email}
@@ -258,7 +389,9 @@ export default function AuthPage({ mode }: AuthPageProps) {
       {usesPassword && (
         <div className={styles.field}>
           <label className={styles.label} htmlFor="auth-password">
-            {mode === "reset-password" ? "New password" : "Password"}
+            {mode === "reset-password"
+              ? "New password"
+              : "Password"}
           </label>
           <input
             autoComplete={
@@ -304,6 +437,18 @@ export default function AuthPage({ mode }: AuthPageProps) {
         </div>
       )}
 
+      {isModal && mode === "login" && (
+        <div className={styles.modalForgotLink}>
+          <button
+            type="button"
+            onClick={() => changeModalMode("forgot-password")}
+            disabled={submitting}
+          >
+            Forgot Password?
+          </button>
+        </div>
+      )}
+
       {feedback && (
         <p
           className={`${styles.feedback} ${
@@ -323,8 +468,18 @@ export default function AuthPage({ mode }: AuthPageProps) {
         {submitting ? (
           <>
             <span className={styles.buttonSpinner} aria-hidden="true" />
-            Please wait…
+            {isModal && mode === "forgot-password"
+              ? "Sending..."
+              : isModal
+                ? "Please wait..."
+                : "Please wait…"}
           </>
+        ) : isModal && mode === "login" ? (
+          "Login to Account"
+        ) : isModal && mode === "signup" ? (
+          "Create My Account"
+        ) : isModal && mode === "forgot-password" ? (
+          "Send Reset Link"
         ) : mode === "login" ? (
           "Sign in"
         ) : mode === "signup" ? (
@@ -335,8 +490,176 @@ export default function AuthPage({ mode }: AuthPageProps) {
           "Save new password"
         )}
       </button>
+
+      {isModal && mode === "forgot-password" && (
+        <button
+          type="button"
+          className={styles.modalBackButton}
+          disabled={submitting}
+          onClick={() => changeModalMode("login")}
+        >
+          ← Back to Login
+        </button>
+      )}
     </form>
   );
+
+  const renderAuthContent = () => (
+    <>
+      {isModal ? (
+        <div className={styles.modalBrand}>
+          <span className={styles.modalIcon} aria-hidden="true">
+            ✓
+          </span>
+          <span className={styles.modalEyebrow}>WELCOME TO HABITTRACKER</span>
+        </div>
+      ) : (
+        <div className={styles.eyebrow}>
+          <span className={styles.eyebrowDot} aria-hidden="true" />
+          {pageCopy[mode].eyebrow}
+        </div>
+      )}
+      <h1
+        className={isModal ? styles.modalTitle : styles.title}
+        id={isModal ? "auth-modal-title" : "auth-title"}
+      >
+        {copy.title}
+      </h1>
+      <p
+        className={isModal ? styles.modalDescription : styles.description}
+        id={isModal ? "auth-modal-description" : undefined}
+      >
+        {copy.description}
+      </p>
+
+      {checkingAuth ? (
+        renderLoading()
+      ) : mode === "reset-password" && !resetSessionValid ? (
+        <div className={styles.expired} role="alert">
+          <strong>
+            {feedback?.kind === "error"
+              ? "We couldn’t verify your reset link."
+              : "This reset link is unavailable."}
+          </strong>
+          <p>
+            {feedback?.kind === "error"
+              ? feedback.message
+              : "It may have expired, or it may already have been used. Request a new link to continue."}
+          </p>
+          <Link className={styles.primaryButton} href="/forgot-password">
+            Request a new link
+          </Link>
+        </div>
+      ) : completed ? (
+        renderCompletion()
+      ) : (
+        <>
+          {renderForm()}
+          <div
+            className={`${styles.formFooter} ${
+              isModal ? styles.modalFooter : ""
+            }`}
+          >
+            {mode === "login" && !isModal && (
+              <Link className={styles.textLink} href="/forgot-password">
+                Forgot password?
+              </Link>
+            )}
+            {mode === "signup" && (
+              <p>
+                Already have an account?{" "}
+                {isModal ? (
+                  <button
+                    type="button"
+                    className={styles.modalSwitchButton}
+                    disabled={submitting}
+                    onClick={() => changeModalMode("login")}
+                  >
+                    Sign in
+                  </button>
+                ) : (
+                  <Link className={styles.textLink} href="/login">
+                    Sign in
+                  </Link>
+                )}
+              </p>
+            )}
+            {mode === "login" && (
+              <p>
+                {isModal ? "Don't have an account?" : "New to HabitFlow?"}{" "}
+                {isModal ? (
+                  <button
+                    type="button"
+                    className={styles.modalSwitchButton}
+                    disabled={submitting}
+                    onClick={() => changeModalMode("signup")}
+                  >
+                    Sign Up
+                  </button>
+                ) : (
+                  <Link className={styles.textLink} href="/signup">
+                    Create an account
+                  </Link>
+                )}
+              </p>
+            )}
+            {mode === "forgot-password" && !isModal && (
+              <p>
+                Remembered your password?{" "}
+                <Link className={styles.textLink} href="/login">
+                  Sign in
+                </Link>
+              </p>
+            )}
+            {mode === "reset-password" && (
+              <p>
+                Need a different link?{" "}
+                <Link className={styles.textLink} href="/forgot-password">
+                  Start recovery again
+                </Link>
+              </p>
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  if (isModal) {
+    const closeModal = () => {
+      if (!submitting) onClose?.();
+    };
+
+    return (
+      <div
+        className={styles.modalOverlay}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeModal();
+        }}
+      >
+        <section
+          ref={dialogRef}
+          className={styles.authModal}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-modal-title"
+          aria-describedby="auth-modal-description"
+        >
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className={styles.modalClose}
+            onClick={closeModal}
+            disabled={submitting}
+            aria-label="Close authentication dialog"
+          >
+            ×
+          </button>
+          {renderAuthContent()}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <main className={styles.authPage}>
@@ -356,87 +679,7 @@ export default function AuthPage({ mode }: AuthPageProps) {
 
       <div className={styles.layout}>
         <section aria-labelledby="auth-title" className={styles.formColumn}>
-          <div className={styles.card}>
-            <div className={styles.eyebrow}>
-              <span className={styles.eyebrowDot} aria-hidden="true" />
-              {copy.eyebrow}
-            </div>
-            <h1 className={styles.title} id="auth-title">
-              {copy.title}
-            </h1>
-            <p className={styles.description}>{copy.description}</p>
-
-            {checkingAuth ? (
-              renderLoading()
-            ) : mode === "reset-password" && !resetSessionValid ? (
-              <div className={styles.expired} role="alert">
-                <strong>
-                  {feedback?.kind === "error"
-                    ? "We couldn’t verify your reset link."
-                    : "This reset link is unavailable."}
-                </strong>
-                <p>
-                  {feedback?.kind === "error"
-                    ? feedback.message
-                    : "It may have expired, or it may already have been used. Request a new link to continue."}
-                </p>
-                <Link
-                  className={styles.primaryButton}
-                  href="/forgot-password"
-                >
-                  Request a new link
-                </Link>
-              </div>
-            ) : completed ? (
-              renderCompletion()
-            ) : (
-              <>
-                {renderForm()}
-                <div className={styles.formFooter}>
-                  {mode === "login" && (
-                    <Link
-                      className={styles.textLink}
-                      href="/forgot-password"
-                    >
-                      Forgot password?
-                    </Link>
-                  )}
-                  {mode === "signup" && (
-                    <p>
-                      Already have an account?{" "}
-                      <Link className={styles.textLink} href="/login">
-                        Sign in
-                      </Link>
-                    </p>
-                  )}
-                  {mode === "login" && (
-                    <p>
-                      New to HabitFlow?{" "}
-                      <Link className={styles.textLink} href="/signup">
-                        Create an account
-                      </Link>
-                    </p>
-                  )}
-                  {mode === "forgot-password" && (
-                    <p>
-                      Remembered your password?{" "}
-                      <Link className={styles.textLink} href="/login">
-                        Sign in
-                      </Link>
-                    </p>
-                  )}
-                  {mode === "reset-password" && (
-                    <p>
-                      Need a different link?{" "}
-                      <Link className={styles.textLink} href="/forgot-password">
-                        Start recovery again
-                      </Link>
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
+          <div className={styles.card}>{renderAuthContent()}</div>
           <p className={styles.trustNote}>
             Your account is protected with Supabase Authentication.
           </p>

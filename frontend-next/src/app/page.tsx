@@ -1,5 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 
+import AuthPage, { type ModalAuthMode } from "@/components/auth/auth-page";
 import styles from "./page.module.css";
 
 type SocialPlatform = "facebook" | "instagram" | "google" | "x";
@@ -75,6 +79,8 @@ function SocialIcon({ name }: { name: SocialPlatform }) {
 }
 
 export default function HomePage() {
+  const [authMode, setAuthMode] = useState<ModalAuthMode | null>(null);
+
   return (
     <main className={styles.homePage}>
       <nav className={styles.homeNav} aria-label="Main navigation">
@@ -85,12 +91,13 @@ export default function HomePage() {
           Habit<span>Tracker</span>
         </Link>
 
-        <Link
-          href="/login?next=%2Fdashboard"
+        <button
+          type="button"
           className={styles.homeNavButton}
+          onClick={() => setAuthMode("login")}
         >
           Login
-        </Link>
+        </button>
       </nav>
 
       <section className={styles.homeHero} aria-labelledby="landing-title">
@@ -109,19 +116,21 @@ export default function HomePage() {
           </p>
 
           <div className={styles.homeActions}>
-            <Link
-              href="/signup?next=%2Fdashboard"
+            <button
+              type="button"
               className={styles.homePrimaryButton}
+              onClick={() => setAuthMode("signup")}
             >
               Get Started →
-            </Link>
+            </button>
 
-            <Link
-              href="/login?next=%2Fdashboard"
+            <button
+              type="button"
               className={styles.homeSecondaryButton}
+              onClick={() => setAuthMode("login")}
             >
               I already have an account
-            </Link>
+            </button>
           </div>
 
           <div className={styles.homeBenefits}>
@@ -277,6 +286,15 @@ export default function HomePage() {
           <p>© {new Date().getFullYear()} HabitTracker. All rights reserved.</p>
         </div>
       </footer>
+
+      {authMode && (
+        <AuthPage
+          mode={authMode}
+          presentation="modal"
+          onClose={() => setAuthMode(null)}
+          onModeChange={setAuthMode}
+        />
+      )}
     </main>
   );
 }
