@@ -20,6 +20,28 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Supabase authentication configuration
+
+Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` from the existing Supabase project's public
+configuration. Do not put a `service_role` key in frontend code or expose it
+through a `NEXT_PUBLIC_` variable. `.env.local` is ignored by Git.
+
+The Supabase browser and server clients use cookie-based sessions through
+`@supabase/ssr`. `src/proxy.ts` refreshes sessions, and
+`src/lib/api/authenticated-fetch.ts` provides a bearer-token fetch helper for
+the Django API. Django must verify the JWT and enforce roles and permissions;
+the frontend does not send or authorize roles.
+
+## Dashboard API configuration
+
+Set `NEXT_PUBLIC_API_URL` to the Django server base URL (the same base URL used
+by the Vite app's `VITE_API_URL`, without the trailing `/api`). The dashboard
+uses the authenticated fetch helper for Django habit, check-in, and streak
+requests. Profile details and avatar uploads use the existing Supabase
+`profiles` table and `avatars` storage bucket; this app does not create or alter
+Supabase schema or data automatically.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
